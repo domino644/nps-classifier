@@ -2,8 +2,7 @@ name: Deploy labelling app to GitHub Pages
 
 on:
   push:
-    branches: [master]
-    paths: ["app/**", ".github/workflows/pages.yml"]
+    branches: [main]
   workflow_dispatch:
 
 permissions:
@@ -24,8 +23,9 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: actions/configure-pages@v5
+      - run: mkdir _site && cp index.html app.js style.css _site/
       - uses: actions/upload-pages-artifact@v3
         with:
-          path: app
+          path: _site
       - id: deployment
         uses: actions/deploy-pages@v4
