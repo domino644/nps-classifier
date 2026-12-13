@@ -1,6 +1,7 @@
 :root {
-  --yes: #c0392b;
-  --no: #27ae60;
+  --yes: #27ae60;
+  --no: #c0392b;
+  --danger: #c0392b;
   --unknown: #d4a017;
   --none: #9aa0a6;
   --accent: #2563eb;
@@ -34,7 +35,7 @@ header {
 header h1 { font-size: 17px; margin: 0 10px 0 0; }
 .spacer { flex: 1; }
 .muted { color: var(--muted); }
-.dirty { color: var(--yes); font-weight: 600; }
+.dirty { color: var(--danger); font-weight: 600; }
 
 input[type=number], input[type=search] {
   padding: 5px 8px;
@@ -220,7 +221,7 @@ kbd {
   color: #fff;
   box-shadow: 0 4px 14px rgba(0,0,0,.2);
 }
-.toast.error { background: var(--yes); }
+.toast.error { background: var(--danger); }
 
 .note { display: block; margin-top: 16px; }
 .note > span { display: block; margin-bottom: 4px; color: var(--muted); font-weight: 500; }
