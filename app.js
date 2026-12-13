@@ -5,6 +5,7 @@
 
 const RDKIT_WASM = "https://cdn.jsdelivr.net/npm/@rdkit/rdkit@2026.9.3/dist/RDKit_minimal.wasm";
 const LABEL_COL = "Psychoactive";
+const NOTE_COL = "Note";
 const LABELS = ["yes", "no", "unknown"]; // "" = not labelled
 const LABEL_NAMES = { yes: "psychoaktywny", no: "niepsychoaktywny", unknown: "nie wiadomo", "": "nieoznaczony" };
 // compact encoding of labels for the localStorage draft
@@ -21,6 +22,7 @@ const state = {
   rows: [], // array of string arrays
   col: {}, // column name -> index
   labelIdx: -1,
+  noteIdx: -1,
   haystack: [], // lowercase search strings, one per row
   index: 0,
   dirty: false,
@@ -86,13 +88,18 @@ function outputFileName() {
 
 const draftKey = () => `nps-label-draft:${state.fileName}:${state.rows.length}`;
 const encodeLabels = () => state.rows.map((r) => CODE[r[state.labelIdx]] ?? ".").join("");
+const encodeNotes = () => {
+  const notes = {};
+  state.rows.forEach((r, i) => { if (r[state.noteIdx]) notes[i] = r[state.noteIdx]; });
+  return notes;
+};
 
 let draftTimer;
 function scheduleDraftSave() {
   clearTimeout(draftTimer);
   draftTimer = setTimeout(() => {
     try {
-      localStorage.setItem(draftKey(), JSON.stringify({ labels: encodeLabels(), updated: new Date().toISOString() }));
+      localStorage.setItem(draftKey(), JSON.stringify({ labels: encodeLabels(), notes: encodeNotes(), updated: new Date().toISOString() }));
     } catch (e) {
       toast(`Nie udało się zapisać kopii roboczej: ${e.message}`, true);
     }
@@ -103,13 +110,18 @@ function maybeRestoreDraft() {
   let draft;
   try { draft = JSON.parse(localStorage.getItem(draftKey())); } catch { return; }
   if (!draft?.labels || draft.labels.length !== state.rows.length) return;
-  if (draft.labels === encodeLabels()) return;
+  const notes = draft.notes || {};
+  if (draft.labels === encodeLabels() && JSON.stringify(notes) === JSON.stringify(encodeNotes())) return;
   const n = [...draft.labels].filter((c) => c !== ".").length;
+  const nNotes = Object.keys(notes).length;
   const when = new Date(draft.updated).toLocaleString("pl-PL");
-  if (!confirm(`Znaleziono lokalną kopię roboczą etykiet dla tego pliku (${n} oznaczonych, ${when}).\n\nPrzywrócić ją?`)) return;
-  state.rows.forEach((r, i) => (r[state.labelIdx] = DECODE[draft.labels[i]] ?? ""));
+  if (!confirm(`Znaleziono lokalną kopię roboczą etykiet dla tego pliku (${n} oznaczonych, ${nNotes} notatek, ${when}).\n\nPrzywrócić ją?`)) return;
+  state.rows.forEach((r, i) => {
+    r[state.labelIdx] = DECODE[draft.labels[i]] ?? "";
+    r[state.noteIdx] = notes[i] ?? "";
+  });
   setDirty(true);
-  toast(`Przywrócono ${n} etykiet z kopii roboczej`);
+  toast(`Przywrócono ${n} etykiet i ${nNotes} notatek z kopii roboczej`);
 }
 
 // ------------------------------------------------------------ loading / saving
@@ -134,6 +146,11 @@ async function loadFile(file) {
     header.push(LABEL_COL);
     labelIdx = header.length - 1;
   }
+  let noteIdx = header.indexOf(NOTE_COL);
+  if (noteIdx < 0) {
+    header.push(NOTE_COL);
+    noteIdx = header.length - 1;
+  }
   for (const r of rows) {
     while (r.length < header.length) r.push("");
     const v = r[labelIdx].trim().toLowerCase();
@@ -146,6 +163,7 @@ async function loadFile(file) {
     header,
     rows,
     labelIdx,
+    noteIdx,
     col: Object.fromEntries(header.map((h, i) => [h, i])),
     index: 0,
   });
@@ -244,11 +262,12 @@ function show(index) {
   $("#c-name").textContent = (nameIdx !== undefined && row[nameIdx]) || "(bez nazwy)";
   $("#info-table").innerHTML = state.header
     .map((h, i) =>
-      i === state.labelIdx || i === nameIdx
+      i === state.labelIdx || i === state.noteIdx || i === nameIdx
         ? ""
         : `<tr><th>${escapeHtml(h)}</th><td class="${h === "SMILES" ? "mono" : ""}">${formatCell(h, row[i] ?? "")}</td></tr>`,
     )
     .join("");
+  $("#note-input").value = row[state.noteIdx] ?? "";
   renderLabel(getLabel(index));
   renderStructure(row[state.col.SMILES]);
 }
@@ -356,6 +375,13 @@ function init() {
   $("#next-unlabeled-btn").addEventListener("click", () => goUnlabeled(1));
   $("#idx-input").addEventListener("change", (e) => show(Number(e.target.value) - 1));
   document.querySelectorAll("[data-label]").forEach((b) => b.addEventListener("click", () => setLabel(b.dataset.label)));
+
+  $("#note-input").addEventListener("input", (e) => {
+    if (!loaded()) return;
+    state.rows[state.index][state.noteIdx] = e.target.value;
+    setDirty(true);
+    scheduleDraftSave();
+  });
 
   $("#search-input").addEventListener("input", onSearchInput);
   $("#search-results").addEventListener("click", (e) => {

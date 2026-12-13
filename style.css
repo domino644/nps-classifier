@@ -221,3 +221,15 @@ kbd {
   box-shadow: 0 4px 14px rgba(0,0,0,.2);
 }
 .toast.error { background: var(--yes); }
+
+.note { display: block; margin-top: 16px; }
+.note > span { display: block; margin-bottom: 4px; color: var(--muted); font-weight: 500; }
+.note textarea {
+  width: 100%;
+  padding: 6px 8px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  font: inherit;
+  resize: vertical;
+}
+.note textarea:focus { outline: 2px solid var(--accent); outline-offset: -1px; }

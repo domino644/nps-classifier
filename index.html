@@ -27,7 +27,7 @@
     <div class="drop">
       <p><b>Upuść tutaj plik CSV</b> albo użyj przycisku „Wczytaj CSV…”.</p>
       <p class="muted">Wymagana kolumna <code>SMILES</code>. Etykiety trafiają do kolumny <code>Psychoactive</code>
-        (<code>yes</code> / <code>no</code> / <code>unknown</code>).<br>
+        (<code>yes</code> / <code>no</code> / <code>unknown</code>), notatki do kolumny <code>Note</code>.<br>
         Dane nie opuszczają przeglądarki. Postęp jest na bieżąco zapisywany lokalnie (localStorage).</p>
     </div>
   </main>
@@ -76,6 +76,11 @@
           <button class="btn lbl unknown" data-label="unknown">Nie wiadomo <kbd>3</kbd></button>
         </div>
         <button class="clear-btn" data-label="">wyczyść etykietę <kbd>0</kbd></button>
+
+        <label class="note">
+          <span>Notatka <span class="muted">(kolumna <code>Note</code>)</span></span>
+          <textarea id="note-input" rows="3" placeholder="dowolna uwaga do tego związku…"></textarea>
+        </label>
 
         <p class="hint">Skróty: <kbd>1</kbd>/<kbd>2</kbd>/<kbd>3</kbd> etykieta, <kbd>0</kbd> wyczyść,
           <kbd>←</kbd>/<kbd>→</kbd> nawigacja, <kbd>N</kbd> następny nieoznaczony, <kbd>Ctrl</kbd>+<kbd>S</kbd> zapis.</p>
