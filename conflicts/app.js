@@ -251,7 +251,7 @@ function verdictButtons(conflict, decision) {
     .map((s, i) => {
       const active = decision.verdict === s.letter ? " active" : "";
       const hint = i < 9 ? `<kbd>${i + 1}</kbd>` : "";
-      return `<button class="btn vd letter${active}" data-verdict="${escapeHtml(s.letter)}">${escapeHtml(s.letter)} ${hint}</button>`;
+      return `<button class="btn vd pick${active}" data-verdict="${escapeHtml(s.letter)}">${escapeHtml(s.letter)} ${hint}</button>`;
     })
     .join("");
   const special = Object.entries(SPECIAL_VERDICTS)

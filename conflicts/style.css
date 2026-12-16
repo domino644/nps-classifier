@@ -239,8 +239,17 @@ table.claims a.cid { font-size: 11px; white-space: nowrap; }
 
 .verdicts { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 4px; }
 .verdicts .sep { width: 1px; align-self: stretch; background: var(--border); margin: 0 4px; }
-.vd.letter { font-weight: 700; border-width: 2px; border-color: var(--accent); color: var(--accent); min-width: 58px; }
-.vd.letter.active, .vd.letter.active:hover { background: var(--accent); color: #fff; }
+.vd.pick {
+  font-weight: 700;
+  font-size: 15px;
+  border-width: 2px;
+  border-color: var(--accent);
+  background: #eef4ff;
+  color: var(--accent);
+  min-width: 62px;
+}
+.vd.pick:hover:not(.active) { background: #dce8ff; }
+.vd.pick.active, .vd.pick.active:hover { background: var(--accent); color: #fff; }
 .vd.special.active, .vd.special.active:hover { background: var(--text); border-color: var(--text); color: #fff; }
 .vd.clear { border: none; background: none; color: var(--muted); font-size: 12px; }
 .vd.clear:hover { background: none; text-decoration: underline; }
