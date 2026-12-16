@@ -13,6 +13,18 @@ const CODE = { "": ".", yes: "y", no: "n", unknown: "u" };
 const DECODE = Object.fromEntries(Object.entries(CODE).map(([k, v]) => [v, k]));
 const SEARCH_COLS = ["Name", "CAS", "PubChem CID", "SMILES"];
 
+// The NPS label produced by scripts/label_nps.py. It answers a different
+// question than Psychoactive ("is this substance listed as an NPS"), so it is
+// shown and edited separately. NPS_SOURCE_COL records whether the value in the
+// file is the script's or the reviewer's.
+const NPS_COL = "NPS";
+const REASON_COL = "Reason";
+const NPS_SOURCE_COL = "NPS Source";
+const NPS_NAMES = { "1": "NPS", "0": "nie-NPS", "": "brak etykiety" };
+const NPS_CODE = { "": ".", "1": "1", "0": "0" };
+const NPS_TRUE = new Set(["1", "yes", "true", "nps"]);
+const NPS_FALSE = new Set(["0", "no", "false"]);
+
 const $ = (sel) => document.querySelector(sel);
 
 const state = {
@@ -23,6 +35,9 @@ const state = {
   col: {}, // column name -> index
   labelIdx: -1,
   noteIdx: -1,
+  npsIdx: -1,
+  reasonIdx: -1,
+  npsSrcIdx: -1,
   haystack: [], // lowercase search strings, one per row
   index: 0,
   dirty: false,
@@ -77,6 +92,7 @@ function escapeHtml(s) {
 }
 
 const getLabel = (i) => state.rows[i][state.labelIdx];
+const getNps = (i) => state.rows[i][state.npsIdx];
 const loaded = () => state.rows.length > 0;
 
 function outputFileName() {
@@ -93,13 +109,25 @@ const encodeNotes = () => {
   state.rows.forEach((r, i) => { if (r[state.noteIdx]) notes[i] = r[state.noteIdx]; });
   return notes;
 };
+const encodeNps = () => state.rows.map((r) => NPS_CODE[r[state.npsIdx]] ?? ".").join("");
+const encodeNpsSource = () =>
+  state.rows.map((r) => (r[state.npsSrcIdx] === "manual" ? "m" : r[state.npsSrcIdx] ? "a" : ".")).join("");
 
 let draftTimer;
 function scheduleDraftSave() {
   clearTimeout(draftTimer);
   draftTimer = setTimeout(() => {
     try {
-      localStorage.setItem(draftKey(), JSON.stringify({ labels: encodeLabels(), notes: encodeNotes(), updated: new Date().toISOString() }));
+      localStorage.setItem(
+        draftKey(),
+        JSON.stringify({
+          labels: encodeLabels(),
+          notes: encodeNotes(),
+          nps: encodeNps(),
+          npsSource: encodeNpsSource(),
+          updated: new Date().toISOString(),
+        }),
+      );
     } catch (e) {
       toast(`Nie udało się zapisać kopii roboczej: ${e.message}`, true);
     }
@@ -111,17 +139,28 @@ function maybeRestoreDraft() {
   try { draft = JSON.parse(localStorage.getItem(draftKey())); } catch { return; }
   if (!draft?.labels || draft.labels.length !== state.rows.length) return;
   const notes = draft.notes || {};
-  if (draft.labels === encodeLabels() && JSON.stringify(notes) === JSON.stringify(encodeNotes())) return;
+  const hasNps = draft.nps?.length === state.rows.length && draft.npsSource?.length === state.rows.length;
+  if (
+    draft.labels === encodeLabels() &&
+    JSON.stringify(notes) === JSON.stringify(encodeNotes()) &&
+    (!hasNps || (draft.nps === encodeNps() && draft.npsSource === encodeNpsSource()))
+  )
+    return;
   const n = [...draft.labels].filter((c) => c !== ".").length;
   const nNotes = Object.keys(notes).length;
+  const nManual = hasNps ? [...draft.npsSource].filter((c) => c === "m").length : 0;
   const when = new Date(draft.updated).toLocaleString("pl-PL");
-  if (!confirm(`Znaleziono lokalną kopię roboczą etykiet dla tego pliku (${n} oznaczonych, ${nNotes} notatek, ${when}).\n\nPrzywrócić ją?`)) return;
+  if (!confirm(`Znaleziono lokalną kopię roboczą dla tego pliku (${n} oznaczonych, ${nNotes} notatek, ${nManual} ręcznych etykiet NPS, ${when}).\n\nPrzywrócić ją?`)) return;
   state.rows.forEach((r, i) => {
     r[state.labelIdx] = DECODE[draft.labels[i]] ?? "";
     r[state.noteIdx] = notes[i] ?? "";
+    if (hasNps) {
+      r[state.npsIdx] = draft.nps[i] === "." ? "" : draft.nps[i];
+      r[state.npsSrcIdx] = draft.npsSource[i] === "m" ? "manual" : draft.npsSource[i] === "a" ? "auto" : "";
+    }
   });
   setDirty(true);
-  toast(`Przywrócono ${n} etykiet i ${nNotes} notatek z kopii roboczej`);
+  toast(`Przywrócono ${n} etykiet, ${nNotes} notatek i ${nManual} ręcznych etykiet NPS z kopii roboczej`);
 }
 
 // ------------------------------------------------------------ loading / saving
@@ -151,10 +190,27 @@ async function loadFile(file) {
     header.push(NOTE_COL);
     noteIdx = header.length - 1;
   }
+  let npsIdx = header.indexOf(NPS_COL);
+  if (npsIdx < 0) {
+    header.push(NPS_COL);
+    npsIdx = header.length - 1;
+  }
+  const reasonIdx = header.indexOf(REASON_COL);
+  let npsSrcIdx = header.indexOf(NPS_SOURCE_COL);
+  const npsSrcIsNew = npsSrcIdx < 0;
+  if (npsSrcIsNew) {
+    header.push(NPS_SOURCE_COL);
+    npsSrcIdx = header.length - 1;
+  }
   for (const r of rows) {
     while (r.length < header.length) r.push("");
     const v = r[labelIdx].trim().toLowerCase();
     r[labelIdx] = LABELS.includes(v) ? v : "";
+    const nps = r[npsIdx].trim().toLowerCase();
+    r[npsIdx] = NPS_TRUE.has(nps) ? "1" : NPS_FALSE.has(nps) ? "0" : "";
+    // labels that came with the file are the script's unless marked otherwise
+    const src = r[npsSrcIdx].trim().toLowerCase();
+    r[npsSrcIdx] = src === "manual" ? "manual" : r[npsIdx] ? "auto" : "";
   }
   const ragged = rows.filter((r) => r.length > header.length).length;
 
@@ -164,6 +220,9 @@ async function loadFile(file) {
     rows,
     labelIdx,
     noteIdx,
+    npsIdx,
+    reasonIdx,
+    npsSrcIdx,
     col: Object.fromEntries(header.map((h, i) => [h, i])),
     index: 0,
   });
@@ -211,6 +270,18 @@ function updateCounts() {
   for (const k in c) $(`#c-${k}`).textContent = c[k];
   const segs = $("#progress-bar").children;
   ["yes", "no", "unknown"].forEach((k, i) => (segs[i].style.width = `${(100 * c[k]) / state.rows.length}%`));
+
+  let nps = 0;
+  let nonNps = 0;
+  let manual = 0;
+  for (const r of state.rows) {
+    if (r[state.npsIdx] === "1") nps++;
+    else if (r[state.npsIdx] === "0") nonNps++;
+    if (r[state.npsSrcIdx] === "manual") manual++;
+  }
+  $("#c-nps").textContent = nps;
+  $("#c-nonnps").textContent = nonNps;
+  $("#c-nps-manual").textContent = manual;
 }
 
 function renderStructure(smiles) {
@@ -260,16 +331,39 @@ function show(index) {
 
   $("#idx-input").value = index + 1;
   $("#c-name").textContent = (nameIdx !== undefined && row[nameIdx]) || "(bez nazwy)";
+  const hidden = new Set([state.labelIdx, state.noteIdx, nameIdx, state.npsIdx, state.reasonIdx, state.npsSrcIdx]);
   $("#info-table").innerHTML = state.header
     .map((h, i) =>
-      i === state.labelIdx || i === state.noteIdx || i === nameIdx
+      hidden.has(i)
         ? ""
         : `<tr><th>${escapeHtml(h)}</th><td class="${h === "SMILES" ? "mono" : ""}">${formatCell(h, row[i] ?? "")}</td></tr>`,
     )
     .join("");
   $("#note-input").value = row[state.noteIdx] ?? "";
   renderLabel(getLabel(index));
+  renderNps(row);
   renderStructure(row[state.col.SMILES]);
+}
+
+function renderNps(row) {
+  const value = row[state.npsIdx] ?? "";
+  const source = row[state.npsSrcIdx] ?? "";
+  const badge = $("#nps-badge");
+  badge.className = `nps-badge v${value === "" ? "none" : value}`;
+  badge.textContent = NPS_NAMES[value];
+
+  const origin = $("#nps-origin");
+  if (!value) origin.textContent = "";
+  else if (source === "manual") origin.textContent = "etykieta ręczna";
+  else origin.textContent = "etykieta automatyczna (scripts/label_nps.py)";
+  origin.className = source === "manual" ? "nps-origin manual" : "nps-origin";
+
+  const reason = $("#nps-reason");
+  const text = state.reasonIdx >= 0 ? row[state.reasonIdx] : "";
+  reason.textContent = text || "";
+  reason.hidden = !text;
+
+  document.querySelectorAll("[data-nps]").forEach((b) => b.classList.toggle("active", b.dataset.nps === value));
 }
 
 function renderLabel(label) {
@@ -315,6 +409,19 @@ function setLabel(label) {
     if ($("#skip-labeled").checked) goUnlabeled(1);
     else if (state.index < state.rows.length - 1) show(state.index + 1);
   }
+}
+
+function setNps(value) {
+  if (!loaded()) return;
+  const row = state.rows[state.index];
+  if (row[state.npsIdx] !== value) {
+    row[state.npsIdx] = value;
+    row[state.npsSrcIdx] = value ? "manual" : "";
+    setDirty(true);
+    updateCounts();
+    scheduleDraftSave();
+  }
+  renderNps(row);
 }
 
 // ------------------------------------------------------------ search
@@ -375,6 +482,7 @@ function init() {
   $("#next-unlabeled-btn").addEventListener("click", () => goUnlabeled(1));
   $("#idx-input").addEventListener("change", (e) => show(Number(e.target.value) - 1));
   document.querySelectorAll("[data-label]").forEach((b) => b.addEventListener("click", () => setLabel(b.dataset.label)));
+  document.querySelectorAll("[data-nps]").forEach((b) => b.addEventListener("click", () => setNps(b.dataset.nps)));
 
   $("#note-input").addEventListener("input", (e) => {
     if (!loaded()) return;
@@ -401,7 +509,9 @@ function init() {
     }
     if (isTyping(e) || e.ctrlKey || e.metaKey || e.altKey || !loaded()) return;
     const keyLabels = { 1: "yes", 2: "no", 3: "unknown", 0: "" };
+    const keyNps = { q: "1", w: "0", e: "" };
     if (e.key in keyLabels) setLabel(keyLabels[e.key]);
+    else if (e.key.toLowerCase() in keyNps) setNps(keyNps[e.key.toLowerCase()]);
     else if (e.key === "ArrowLeft") step(-1);
     else if (e.key === "ArrowRight") step(1);
     else if (e.key.toLowerCase() === "n") goUnlabeled(1);

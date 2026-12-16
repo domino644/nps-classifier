@@ -28,6 +28,9 @@
       <p><b>Upuść tutaj plik CSV</b> albo użyj przycisku „Wczytaj CSV…”.</p>
       <p class="muted">Wymagana kolumna <code>SMILES</code>. Etykiety trafiają do kolumny <code>Psychoactive</code>
         (<code>yes</code> / <code>no</code> / <code>unknown</code>), notatki do kolumny <code>Note</code>.<br>
+        Jeśli plik ma kolumny <code>NPS</code> i <code>Reason</code> (jak <code>dataset_labeled.csv</code>),
+        etykieta NPS jest pokazana razem z uzasadnieniem i można ją nadpisać; zmienione ręcznie wiersze
+        dostają <code>manual</code> w kolumnie <code>NPS Source</code>.<br>
         Dane nie opuszczają przeglądarki. Postęp jest na bieżąco zapisywany lokalnie (localStorage).</p>
     </div>
   </main>
@@ -58,6 +61,12 @@
         <span class="pill unknown">nie wiadomo: <b id="c-unknown">0</b></span>
         <span class="pill none">nieoznaczone: <b id="c-unlabeled">0</b></span>
       </div>
+      <div class="legend">
+        <span class="muted">etykieta NPS:</span>
+        <span class="pill nps">NPS: <b id="c-nps">0</b></span>
+        <span class="pill nonnps">nie-NPS: <b id="c-nonnps">0</b></span>
+        <span class="pill manual">zmienione ręcznie: <b id="c-nps-manual">0</b></span>
+      </div>
     </section>
 
     <section class="compound">
@@ -69,6 +78,20 @@
         <h2 id="c-name"></h2>
         <div id="current-label" class="current-label"></div>
         <table id="info-table"></table>
+
+        <div class="nps-box">
+          <div class="nps-head">
+            <span class="nps-title">Etykieta NPS</span>
+            <span id="nps-badge" class="nps-badge vnone">brak etykiety</span>
+            <span id="nps-origin" class="nps-origin"></span>
+          </div>
+          <p id="nps-reason" class="nps-reason" hidden></p>
+          <div class="nps-buttons">
+            <button class="btn nps-btn yes" data-nps="1">NPS <kbd>Q</kbd></button>
+            <button class="btn nps-btn no" data-nps="0">nie-NPS <kbd>W</kbd></button>
+            <button class="btn nps-btn clear" data-nps="">wyczyść <kbd>E</kbd></button>
+          </div>
+        </div>
 
         <div class="label-buttons">
           <button class="btn lbl yes" data-label="yes">Psychoaktywny <kbd>1</kbd></button>
@@ -83,6 +106,7 @@
         </label>
 
         <p class="hint">Skróty: <kbd>1</kbd>/<kbd>2</kbd>/<kbd>3</kbd> etykieta, <kbd>0</kbd> wyczyść,
+          <kbd>Q</kbd>/<kbd>W</kbd>/<kbd>E</kbd> etykieta NPS,
           <kbd>←</kbd>/<kbd>→</kbd> nawigacja, <kbd>N</kbd> następny nieoznaczony, <kbd>Ctrl</kbd>+<kbd>S</kbd> zapis.</p>
       </div>
     </section>
