@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>NPS – etykietowanie związków</title>
+  <link rel="stylesheet" href="style.css">
+  <script src="https://cdn.jsdelivr.net/npm/@rdkit/rdkit@2026.9.3/dist/RDKit_minimal.js"></script>
+</head>
+<body>
+  <header>
+    <h1>NPS – etykietowanie</h1>
+    <label class="btn primary">
+      Wczytaj CSV…
+      <input type="file" id="file-input" accept=".csv,text/csv" hidden>
+    </label>
+    <span id="file-name" class="muted"></span>
+    <span class="spacer"></span>
+    <span id="dirty" class="dirty" hidden>● niezapisane zmiany</span>
+    <button id="save-btn" class="btn" disabled title="Ctrl+S">Zapisz CSV</button>
+    <span id="rdkit-status" class="muted">ładowanie RDKit…</span>
+  </header>
+
+  <div id="toast" class="toast" hidden></div>
+
+  <main id="empty" class="empty">
+    <div class="drop">
+      <p><b>Upuść tutaj plik CSV</b> albo użyj przycisku „Wczytaj CSV…”.</p>
+      <p class="muted">Wymagana kolumna <code>SMILES</code>. Etykiety trafiają do kolumny <code>Psychoactive</code>
+        (<code>yes</code> / <code>no</code> / <code>unknown</code>), notatki do kolumny <code>Note</code>.<br>
+        Dane nie opuszczają przeglądarki. Postęp jest na bieżąco zapisywany lokalnie (localStorage).</p>
+    </div>
+  </main>
+
+  <main id="workspace" hidden>
+    <section class="toolbar">
+      <div class="nav">
+        <button id="prev-btn" class="btn" title="←">◀</button>
+        <input type="number" id="idx-input" min="1"> <span>/ <span id="total">0</span></span>
+        <button id="next-btn" class="btn" title="→">▶</button>
+        <button id="next-unlabeled-btn" class="btn" title="N">następny nieoznaczony</button>
+        <label><input type="checkbox" id="skip-labeled"> pomijaj oznaczone</label>
+        <label><input type="checkbox" id="auto-advance" checked> auto-przejście po oznaczeniu</label>
+      </div>
+      <div class="search">
+        <input type="search" id="search-input" placeholder="szukaj: nazwa / CAS / CID / SMILES">
+        <ul id="search-results" hidden></ul>
+      </div>
+    </section>
+
+    <section class="progress">
+      <div class="bar" id="progress-bar">
+        <div class="seg yes"></div><div class="seg no"></div><div class="seg unknown"></div>
+      </div>
+      <div class="legend">
+        <span class="pill yes">psychoaktywne: <b id="c-yes">0</b></span>
+        <span class="pill no">niepsychoaktywne: <b id="c-no">0</b></span>
+        <span class="pill unknown">nie wiadomo: <b id="c-unknown">0</b></span>
+        <span class="pill none">nieoznaczone: <b id="c-unlabeled">0</b></span>
+      </div>
+    </section>
+
+    <section class="compound">
+      <div class="card structure">
+        <div id="svg-box"></div>
+        <div id="svg-warning" class="warning" hidden></div>
+      </div>
+      <div class="card info">
+        <h2 id="c-name"></h2>
+        <div id="current-label" class="current-label"></div>
+        <table id="info-table"></table>
+
+        <div class="label-buttons">
+          <button class="btn lbl yes" data-label="yes">Psychoaktywny <kbd>1</kbd></button>
+          <button class="btn lbl no" data-label="no">Niepsychoaktywny <kbd>2</kbd></button>
+          <button class="btn lbl unknown" data-label="unknown">Nie wiadomo <kbd>3</kbd></button>
+        </div>
+        <button class="clear-btn" data-label="">wyczyść etykietę <kbd>0</kbd></button>
+
+        <label class="note">
+          <span>Notatka <span class="muted">(kolumna <code>Note</code>)</span></span>
+          <textarea id="note-input" rows="3" placeholder="dowolna uwaga do tego związku…"></textarea>
+        </label>
+
+        <p class="hint">Skróty: <kbd>1</kbd>/<kbd>2</kbd>/<kbd>3</kbd> etykieta, <kbd>0</kbd> wyczyść,
+          <kbd>←</kbd>/<kbd>→</kbd> nawigacja, <kbd>N</kbd> następny nieoznaczony, <kbd>Ctrl</kbd>+<kbd>S</kbd> zapis.</p>
+      </div>
+    </section>
+  </main>
+
+  <script src="app.js"></script>
+</body>
+</html>

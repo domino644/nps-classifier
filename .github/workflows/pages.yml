@@ -1,4 +1,4 @@
-name: Deploy labelling app to GitHub Pages
+name: Deploy NPS tools to GitHub Pages
 
 on:
   push:
@@ -23,7 +23,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: actions/configure-pages@v5
-      - run: mkdir _site && cp index.html app.js style.css _site/
+      - run: mkdir _site && cp index.html _site/ && cp -R classifier conflicts _site/
       - uses: actions/upload-pages-artifact@v3
         with:
           path: _site

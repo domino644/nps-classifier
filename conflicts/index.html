@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>NPS – rozstrzyganie konfliktów</title>
+  <link rel="stylesheet" href="style.css">
+  <script src="https://cdn.jsdelivr.net/npm/@rdkit/rdkit@2026.9.3/dist/RDKit_minimal.js"></script>
+</head>
+<body>
+  <header>
+    <h1>NPS – konflikty</h1>
+    <a class="btn" href="../">◀ narzędzia</a>
+    <label class="btn primary">
+      Wczytaj CSV…
+      <input type="file" id="file-input" accept=".csv,text/csv" hidden>
+    </label>
+    <span id="file-name" class="muted"></span>
+    <span class="spacer"></span>
+    <span id="dirty" class="dirty" hidden>● niezapisane zmiany</span>
+    <button id="save-btn" class="btn" disabled title="Ctrl+S">Zapisz CSV</button>
+    <span id="rdkit-status" class="muted">ładowanie RDKit…</span>
+  </header>
+
+  <div id="toast" class="toast" hidden></div>
+
+  <main id="empty" class="empty">
+    <div class="drop">
+      <p><b>Upuść tutaj <code>dataset_conflicts.csv</code></b> albo użyj przycisku „Wczytaj CSV…”.</p>
+      <p class="muted">Każdy konflikt to jedno pytanie: <b>która struktura należy do której nazwy</b>.
+        Struktury są ponumerowane literami, odpowiedź to wybranie litery przy każdej nazwie.<br>
+        Werdykty trafiają do kolumny <code>verdict</code>, uwagi do kolumny <code>notes</code>.
+        Automatycznie scalane z powrotem do zbioru są tylko konflikty, w których każda nazwa ma literę.<br>
+        Dane nie opuszczają przeglądarki. Postęp jest na bieżąco zapisywany lokalnie (localStorage).</p>
+    </div>
+  </main>
+
+  <main id="workspace" hidden>
+    <section class="toolbar">
+      <div class="nav">
+        <button id="prev-btn" class="btn" title="←">◀</button>
+        <input type="number" id="idx-input" min="1"> <span>/ <span id="total">0</span></span>
+        <button id="next-btn" class="btn" title="→">▶</button>
+        <button id="next-open-btn" class="btn" title="N">następny nierozstrzygnięty</button>
+        <label><input type="checkbox" id="only-open"> tylko nierozstrzygnięte</label>
+        <label><input type="checkbox" id="contested-first"> najpierw sporne z PubChem</label>
+      </div>
+      <div class="search">
+        <input type="search" id="search-input" placeholder="szukaj nazwy, CAS-u lub numeru konfliktu">
+        <ul id="search-results" hidden></ul>
+      </div>
+    </section>
+
+    <section class="progress">
+      <div class="bar" id="progress-bar">
+        <div class="seg human"></div><div class="seg auto"></div>
+      </div>
+      <div class="legend">
+        <span class="pill human">rozstrzygnięte ręcznie: <b id="c-decided">0</b></span>
+        <span class="pill auto">werdykt automatyczny: <b id="c-auto">0</b></span>
+        <span class="pill none">otwarte: <b id="c-open">0</b></span>
+        <span class="pill done">konflikty zamknięte: <b id="c-done">0</b> / <b id="c-conflicts">0</b></span>
+      </div>
+    </section>
+
+    <section class="conflict">
+      <div class="conflict-head">
+        <h2 id="conflict-title"></h2>
+        <span id="conflict-badges"></span>
+      </div>
+      <div id="structures" class="structures"></div>
+      <div id="decisions" class="decisions"></div>
+      <p class="hint">Skróty: <kbd>1</kbd>…<kbd>9</kbd> wybór struktury dla zaznaczonej nazwy,
+        <kbd>O</kbd> bez błędu, <kbd>U</kbd> nie wiem, <kbd>X</kbd> wyczyść,
+        <kbd>↑</kbd>/<kbd>↓</kbd> zmiana nazwy, <kbd>←</kbd>/<kbd>→</kbd> zmiana konfliktu,
+        <kbd>N</kbd> następny nierozstrzygnięty, <kbd>Ctrl</kbd>+<kbd>S</kbd> zapis.</p>
+    </section>
+  </main>
+
+  <script src="data.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
